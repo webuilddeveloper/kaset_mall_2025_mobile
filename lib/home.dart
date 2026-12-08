@@ -7,7 +7,8 @@ import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:kasetmall/ai_chat_page.dart';
 import 'package:kasetmall/cart.dart';
-import 'package:kasetmall/component/carousel_banner.dart';
+import 'package:kasetmall/component/doae_news_banner.dart';
+import 'package:kasetmall/services/doae_news_service.dart';
 import 'package:kasetmall/component/loading_image_network.dart';
 import 'package:kasetmall/component/material/loading_tween.dart';
 import 'package:kasetmall/component/toast_fail.dart';
@@ -72,7 +73,7 @@ class _HomeCentralPageState extends State<HomeCentralPage> {
   ScrollController? _scrollController;
   int _limit = 30;
   Future<dynamic>? _futureCategory;
-  Future<dynamic>? _futureBanner;
+  late Future<List<DoaeNewsItem>> _futureBanner;
   Future<dynamic>? _futureModelEvent;
   Future<dynamic>? _futureModelNew;
   List<dynamic> _futureModelTrending = [];
@@ -244,6 +245,7 @@ class _HomeCentralPageState extends State<HomeCentralPage> {
   }
 
   void _scrollToTop() {
+    if (_scrollController?.hasClients != true) return;
     _scrollController?.animateTo(0,
         duration: const Duration(milliseconds: 100), curve: Curves.linear);
   }
@@ -289,10 +291,6 @@ class _HomeCentralPageState extends State<HomeCentralPage> {
         postDio('$server_we_build/m/privilege/read', {'limit': 999});
 
     profileCode = (await storage.read(key: 'profileCode10')) ?? '';
-    // _futureBanner = postDio('${mainBannerApi}read', {'limit': 999})
-    _futureBanner = postDio(
-        'https://gateway.we-builds.com/kaset-mall-api/m/Banner/main/read',
-        {'limit': 999});
     _futureModelNew = postDio(server_we_build + 'm/news/read', {'limit': 999});
 
     _futureModelEvent =
@@ -321,10 +319,10 @@ class _HomeCentralPageState extends State<HomeCentralPage> {
     _callReadKnowledge();
   }
 
-  _callReadBanner() {
-    _futureBanner = postDio(
-        'https://gateway.we-builds.com/kaset-mall-api/m/Banner/main/read',
-        {'limit': 10});
+  void _callReadBanner() {
+    setState(() {
+      _futureBanner = DoaeNewsService.load();
+    });
   }
 
   _callReadKnowledge() {}
@@ -435,14 +433,49 @@ class _HomeCentralPageState extends State<HomeCentralPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'เกษตร Mall',
-                        style: const TextStyle(
-                          color: Color(0xFF1B5E20),
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'เกษตร Mall',
+                              style: const TextStyle(
+                                color: Color(0xFF1B5E20),
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              textScaleFactor:
+                                  ScaleSize.textScaleFactor(context),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              width: 1,
+                              height: 20,
+                              color: const Color(0xFFE1EBE0),
+                            ),
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              width: 64,
+                              height: 30,
+                              // Trim the image's white margins in the viewport.
+                              child: ClipRect(
+                                child: OverflowBox(
+                                  minWidth: 90,
+                                  maxWidth: 90,
+                                  minHeight: 83.6,
+                                  maxHeight: 83.6,
+                                  child: Image.asset(
+                                    'assets/images/kaset/ku-paas.jpg',
+                                    fit: BoxFit.contain,
+                                    semanticLabel: 'พันธมิตร MOU KU-PaaS',
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        textScaleFactor: ScaleSize.textScaleFactor(context),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -547,10 +580,9 @@ class _HomeCentralPageState extends State<HomeCentralPage> {
                     padding: EdgeInsets.symmetric(horizontal: 15),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(20),
-                      child: CarouselBanner(
-                        model: _futureBanner,
-                        url: 'main/',
-                        height: MediaQuery.of(context).size.height * 0.145,
+                      child: DoaeNewsBanner(
+                        news: _futureBanner,
+                        onRetry: _callReadBanner,
                       ),
                     ),
                   ),
@@ -596,7 +628,8 @@ class _HomeCentralPageState extends State<HomeCentralPage> {
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => AiChatPage(
-                  initialIsDark: Theme.of(context).brightness == Brightness.dark,
+                  initialIsDark:
+                      Theme.of(context).brightness == Brightness.dark,
                 ),
               ),
             );
@@ -608,7 +641,6 @@ class _HomeCentralPageState extends State<HomeCentralPage> {
           child: const Icon(Icons.eco_rounded),
         ),
       ),
-
     );
   }
 
